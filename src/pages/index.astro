@@ -4,10 +4,10 @@ import Layout from "../components/layout.astro";
 import Month from "../components/month.astro";
 import { getPhotos } from "../lib/photos";
 
-const photos = getPhotos();
+const photos = await getPhotos();
 
-const firstDate = new Date(photos[0].ymd);
-const lastDate = new Date(photos[photos.length - 1].ymd);
+const firstDate = new Date(photos[0].id);
+const lastDate = new Date(photos[photos.length - 1].id);
 
 const months = eachMonthOfInterval({
   start: firstDate,

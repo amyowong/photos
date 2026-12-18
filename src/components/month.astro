@@ -1,9 +1,8 @@
 ---
-import fs from "node:fs";
-import { Picture } from "astro:assets";
-import { getDaysInMonth, format, isToday } from "date-fns";
+import { Image } from "astro:assets";
+import { format, getDaysInMonth } from "date-fns";
 import Square from "./square.astro";
-import { getPhotoFiles, getPhotos } from "../lib/photos";
+import { getPhotos } from "../lib/photos";
 
 interface Props {
   month: number;
@@ -12,7 +11,7 @@ interface Props {
 
 const { month, year } = Astro.props;
 
-const photos = getPhotos();
+const photos = await getPhotos();
 
 const date = new Date(year, month - 1);
 
@@ -35,13 +34,13 @@ const title = format(date, "MMMM yyyy");
         const date = new Date(year, month - 1, day);
         const ymd = format(date, "yyyy-MM-dd");
 
-        const photo = photos.find((photo) => photo.ymd === ymd);
+        const photo = photos.find((photo) => photo.id === ymd);
 
         if (!photo) {
           return <Square ymd={ymd} />;
         }
 
-        if (photo.extension === "mov") {
+        if (photo.data.extension === "mov") {
           return (
             <Square ymd={ymd}>
               <a href={`/${ymd}`}>
@@ -56,12 +55,13 @@ const title = format(date, "MMMM yyyy");
         return (
           <Square ymd={ymd}>
             <a href={`/${ymd}`}>
-              <Picture
-                src={getPhotoFiles()[photo.filename]()}
-                formats={["avif"]}
+              <Image
+                src={photo.data.image!}
+                format="jpg"
                 alt=""
                 width={200}
                 height={200}
+                fit="cover"
                 class="aspect-square object-cover"
               />
             </a>

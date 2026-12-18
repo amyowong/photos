@@ -1,35 +1,30 @@
 ---
-import { Picture } from "astro:assets";
 import type { GetStaticPaths } from "astro";
 import { format, parseISO } from "date-fns";
 import Layout from "../components/layout.astro";
-import { getPhotoFiles, getPhotos } from "../lib/photos";
-import { getCaption } from "../lib/captions";
+import { getPhotoPageImage, getPhotos } from "../lib/photos";
 
-export const getStaticPaths = (() => {
-  const photos = getPhotos();
+export const getStaticPaths = (async () => {
+  const photos = await getPhotos();
   return photos.map((photo) => {
+    if (!photo.digest) {
+      throw new Error(`Photo ${photo.id} is missing its incremental-build digest.`);
+    }
+
     return {
-      params: { ymd: photo.ymd },
-      props: {
-        ymd: photo.ymd,
-        filename: photo.filename,
-        extension: photo.extension,
-      },
+      params: { ymd: photo.id },
+      props: { photo },
+      cacheKey: photo.digest,
     };
   });
 }) satisfies GetStaticPaths;
 
-const { ymd, filename, extension } = Astro.props;
-
-const caption = await getCaption(ymd);
-
-const photos = getPhotos();
-const ymds = photos.map((photo) => photo.ymd);
-const previousYmd = ymds[ymds.indexOf(ymd) - 1];
-const nextYmd = ymds[ymds.indexOf(ymd) + 1];
+const { photo } = Astro.props;
+const { ymd, extension, caption, image, previousYmd, nextYmd, number } =
+  photo.data;
 
 const title = format(parseISO(ymd), "PPPP");
+const optimizedImage = image ? await getPhotoPageImage(image) : undefined;
 ---
 
 <Layout title={title}>
@@ -62,10 +57,12 @@ const title = format(parseISO(ymd), "PPPP");
       </p>
     </div>
 
-    <p class="text-gray-400">#{ymds.indexOf(ymd) + 1}</p>
+    <p class="text-gray-400">#{number}</p>
 
     {
-      extension === "mov" ? (
+      optimizedImage ? (
+        <img src={optimizedImage.src} {...optimizedImage.attributes} class="mt-4" />
+      ) : (
         <div class="mt-4">
           <video
             src={`/photos/${ymd}.${extension}`}
@@ -74,14 +71,6 @@ const title = format(parseISO(ymd), "PPPP");
             class="w-full"
           />
         </div>
-      ) : (
-        <Picture
-          src={getPhotoFiles()[filename]()}
-          formats={["avif"]}
-          alt=""
-          width={2000}
-          class="mt-4"
-        />
       )
     }
 
